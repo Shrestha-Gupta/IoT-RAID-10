@@ -1,18 +1,33 @@
-from raid.writer import write_data
+from raid.writer import RAIDWriter
 
 
 def main():
-    print("=== DEGRADED WRITE TEST ===")
+    print("=== RAID DEGRADED WRITE TEST ===")
 
-    result = write_data(
-        b"DATA_WRITTEN_DURING_DEGRADED_MODE",
-        0
+    writer = RAIDWriter()
+
+    data = b"DATA_WRITTEN_DURING_DEGRADED_MODE"
+
+    results = writer.write(
+        "degraded_sensor_data",
+        data
     )
 
-    print(f"Mirror Pair : {result['pair']}")
-    print(f"Successful  : {result['successful']}")
-    print(f"Failed      : {result['failed']}")
-    print(f"RAID Status : {result['status']}")
+    for result in results:
+        print(result)
+
+    first_result = results[0]["result"]
+
+    print("D:", first_result["D"])
+    print("E:", first_result["E"])
+
+    if (
+        first_result["D"] == "OFFLINE"
+        and first_result["E"] == "SUCCESS"
+    ):
+        print("Degraded write: PASS")
+    else:
+        print("Degraded write: FAIL")
 
 
 if __name__ == "__main__":

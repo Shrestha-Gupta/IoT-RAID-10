@@ -1,23 +1,27 @@
-from raid.config import DRIVES
-from raid.reader import read_from_mirror
+from raid.reader import RAIDReader
 
 
 def main():
-    print("=== RAID MIRROR FAILOVER TEST ===")
+    print("=== RAID FAILOVER TEST ===")
 
-    pair = [
-        ("D", DRIVES["D"]),
-        ("E", DRIVES["E"])
-    ]
+    reader = RAIDReader()
 
-    result = read_from_mirror(
+    pair = ("D", "E")
+    filename = "sensor_data.chunk0"
+
+    data, drive_id = reader.failover_read(
         pair,
-        "stripe_0.bin"
+        filename
     )
 
-    print(f"Data read from: {result['drive']}")
-    print(f"Data: {result['data'].decode()}")
-    print(f"Failed drives: {result['failed_drives']}")
+    print("Mirror Pair:", pair)
+    print("Selected Drive:", drive_id)
+    print("Data:", data)
+
+    if data == b"ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        print("Failover read: PASS")
+    else:
+        print("Failover read: FAIL")
 
 
 if __name__ == "__main__":

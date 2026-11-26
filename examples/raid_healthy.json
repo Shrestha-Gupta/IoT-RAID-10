@@ -1,0 +1,10 @@
+{
+  "drive_status": {
+    "D": "ONLINE",
+    "E": "ONLINE",
+    "F": "ONLINE",
+    "G": "ONLINE"
+  },
+  "failed_drives": [],
+  "status": "HEALTHY"
+}

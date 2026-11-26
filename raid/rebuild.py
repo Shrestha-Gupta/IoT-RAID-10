@@ -1,40 +1,50 @@
 from pathlib import Path
-import shutil
 
-from raid.checksum import verify_files
+from raid.config import MIRROR_PAIRS, DRIVES
 
 
-def rebuild_pair(source_drive, target_drive, stripe_indexes):
-    rebuilt = []
-    failed = []
+class RAIDRebuilder:
+    def __init__(self):
+        self.drives = {
+            drive_id: Path(path)
+            for drive_id, path in DRIVES.items()
+        }
 
-    for stripe_index in stripe_indexes:
-        filename = f"stripe_{stripe_index}.bin"
+    def get_mirror_partner(self, drive_id):
+        for pair in MIRROR_PAIRS:
+            if drive_id in pair:
+                if pair[0] == drive_id:
+                    return pair[1]
+                return pair[0]
 
-        source = Path(source_drive) / filename
-        target = Path(target_drive) / filename
+        return None
+
+    def rebuild_file(self, failed_drive, filename):
+        if failed_drive not in self.drives:
+            return False
+
+        source_drive = self.get_mirror_partner(failed_drive)
+
+        if source_drive is None:
+            return False
+
+        source_file = self.drives[source_drive] / filename
+        target_file = self.drives[failed_drive] / filename
+
+        if not source_file.exists():
+            return False
+
+        if not self.drives[failed_drive].exists():
+            return False
 
         try:
-            if not source.exists():
-                failed.append((filename, "Source missing"))
-                continue
+            with source_file.open("rb") as source:
+                data = source.read()
 
-            shutil.copy2(source, target)
+            with target_file.open("wb") as target:
+                target.write(data)
 
-            if not target.exists():
-                failed.append((filename, "Target not created"))
-                continue
+            return True
 
-            match, _, _ = verify_files(source, target)
-
-            if match:
-                rebuilt.append(filename)
-            else:
-                failed.append(
-                    (filename, "Checksum verification failed")
-                )
-
-        except Exception as error:
-            failed.append((filename, str(error)))
-
-    return rebuilt, failed
+        except OSError:
+            return False

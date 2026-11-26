@@ -1,24 +1,28 @@
-from raid.config import DRIVES
-from raid.checksum import verify_files
+from raid.checksum import ChecksumManager
 
 
 def main():
-    file_d = DRIVES["D"] / "stripe_0.bin"
-    file_e = DRIVES["E"] / "stripe_0.bin"
+    print("=== RAID SHA-256 CHECKSUM TEST ===")
 
-    match, checksum_d, checksum_e = verify_files(
-        file_d,
-        file_e
-    )
+    checksum = ChecksumManager()
 
-    print("=== RAID INTEGRITY TEST ===")
-    print(f"D SHA-256: {checksum_d}")
-    print(f"E SHA-256: {checksum_e}")
+    data = b"DATA_WRITTEN_DURING_DEGRADED_MODE"
 
-    if match:
-        print("INTEGRITY: PASS")
+    calculated = checksum.calculate(data)
+
+    print("SHA-256:", calculated)
+
+    if checksum.verify(data, calculated):
+        print("Checksum verification: PASS")
     else:
-        print("INTEGRITY: FAIL")
+        print("Checksum verification: FAIL")
+
+    modified_data = b"DATA_WRITTEN_DURING_DEGRADED_MODIFIED"
+
+    if not checksum.verify(modified_data, calculated):
+        print("Tamper detection: PASS")
+    else:
+        print("Tamper detection: FAIL")
 
 
 if __name__ == "__main__":

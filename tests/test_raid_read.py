@@ -1,17 +1,27 @@
-from raid.config import DRIVES
-from raid.reader import read_from_drive
+from raid.reader import RAIDReader
 
 
 def main():
-    print("=== RAID READ TEST ===")
+    print("=== RAID 10 READ TEST ===")
 
-    data = read_from_drive(
-        DRIVES["D"],
-        "stripe_0.bin"
+    reader = RAIDReader()
+
+    data, results = reader.read(
+        "sensor_data",
+        1
     )
 
-    print("Read from D:")
-    print(data.decode())
+    print("Read Data:", data)
+
+    for result in results:
+        print(result)
+
+    expected = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+
+    if data == expected:
+        print("RAID 10 read: PASS")
+    else:
+        print("RAID 10 read: FAIL")
 
 
 if __name__ == "__main__":

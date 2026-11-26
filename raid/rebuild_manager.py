@@ -1,25 +1,48 @@
-from raid.config import DRIVES
-from raid.status import RAIDStatus
-from raid.rebuild import rebuild_pair
+from raid.health import DriveHealth
+from raid.rebuild import RAIDRebuilder
 
 
-def rebuild_drive(source_id, target_id, stripe_indexes):
-    print(f"RAID Status: {RAIDStatus.REBUILDING}")
+class RAIDRebuildManager:
+    def __init__(self):
+        self.health = DriveHealth()
+        self.rebuilder = RAIDRebuilder()
 
-    source = DRIVES[source_id]
-    target = DRIVES[target_id]
+    def rebuild_drive(self, failed_drive, filenames):
+        results = {}
 
-    rebuilt, failed = rebuild_pair(
-        source,
-        target,
-        stripe_indexes
-    )
+        for filename in filenames:
+            result = self.rebuilder.rebuild_file(
+                failed_drive,
+                filename
+            )
 
-    if failed:
-        print(f"RAID Status: {RAIDStatus.FAILED}")
-        return False
+            results[filename] = result
 
-    print(f"Rebuilt stripes: {len(rebuilt)}")
-    print(f"RAID Status: {RAIDStatus.HEALTHY}")
+        return results
 
-    return True
+    def auto_rebuild(self, failed_drive, filenames):
+        drive_status = self.health.check_drive(failed_drive)
+
+        if drive_status != "ONLINE":
+            return {
+                "status": "WAITING",
+                "drive": failed_drive,
+                "message": "Failed drive is still offline",
+                "results": {},
+            }
+
+        results = self.rebuild_drive(
+            failed_drive,
+            filenames
+        )
+
+        if all(results.values()):
+            status = "REBUILD_COMPLETE"
+        else:
+            status = "REBUILD_PARTIAL"
+
+        return {
+            "status": status,
+            "drive": failed_drive,
+            "results": results,
+        }

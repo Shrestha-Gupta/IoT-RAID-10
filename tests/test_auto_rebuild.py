@@ -1,21 +1,30 @@
-from raid.rebuild_manager import rebuild_drive
+from raid.rebuild_manager import RAIDRebuildManager
 
 
 def main():
-    print("=== AUTOMATIC REBUILD TEST ===")
+    print("=== RAID AUTOMATIC REBUILD TEST ===")
 
-    stripe_indexes = [0, 2, 4, 6, 8]
+    manager = RAIDRebuildManager()
 
-    success = rebuild_drive(
-        "E",
-        "D",
-        stripe_indexes
+    failed_drive = "D"
+
+    filenames = [
+        "degraded_sensor_data.chunk0",
+    ]
+
+    result = manager.auto_rebuild(
+        failed_drive,
+        filenames
     )
 
-    if success:
-        print("\nREBUILD COMPLETED SUCCESSFULLY")
+    print("Failed Drive:", failed_drive)
+    print("Rebuild Status:", result["status"])
+    print("Results:", result["results"])
+
+    if result["status"] == "REBUILD_COMPLETE":
+        print("Automatic rebuild: PASS")
     else:
-        print("\nREBUILD FAILED")
+        print("Automatic rebuild: FAIL")
 
 
 if __name__ == "__main__":

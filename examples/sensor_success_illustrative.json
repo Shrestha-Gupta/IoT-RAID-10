@@ -1,0 +1,10 @@
+{
+  "status": "success",
+  "message": "Sensor data stored in RAID 10 and InfluxDB",
+  "timestamp": "2026-11-26T22:30:00+05:30",
+  "raid_file": "sensor_record_001547.json",
+  "mirror_pair": [
+    "D",
+    "E"
+  ]
+}

@@ -4,47 +4,65 @@ from dotenv import load_dotenv
 from influxdb_client import InfluxDBClient, Point
 from influxdb_client.client.write_api import SYNCHRONOUS
 
+
 load_dotenv()
 
-INFLUX_URL = os.getenv("INFLUX_URL")
-INFLUX_TOKEN = os.getenv("INFLUX_TOKEN")
-INFLUX_ORG = os.getenv("INFLUX_ORG")
-INFLUX_BUCKET = os.getenv("INFLUX_BUCKET")
-
-if not all([
-    INFLUX_URL,
-    INFLUX_TOKEN,
-    INFLUX_ORG,
-    INFLUX_BUCKET
-]):
-    raise RuntimeError("InfluxDB configuration is incomplete in .env")
-
-client = InfluxDBClient(
-    url=INFLUX_URL,
-    token=INFLUX_TOKEN,
-    org=INFLUX_ORG
-)
-
-write_api = client.write_api(
-    write_options=SYNCHRONOUS
-)
+INFLUXDB_URL = os.getenv("INFLUXDB_URL")
+INFLUXDB_TOKEN = os.getenv("INFLUXDB_TOKEN")
+INFLUXDB_ORG = os.getenv("INFLUXDB_ORG")
+INFLUXDB_BUCKET = os.getenv("INFLUXDB_BUCKET")
 
 
-def write_sensor_data(record):
-    point = (
-        Point("sensor_data")
-        .field("temperature", float(record["temperature"]))
-        .field("humidity", float(record["humidity"]))
-        .field("distance", float(record["distance"]))
-        .field("soil_moisture", int(record["soil_moisture"]))
-        .field("gas_detected", int(bool(record["gas_detected"])))
-        .field("motion_detected", int(bool(record["motion_detected"])))
+def write_sensor_data(
+    temperature,
+    humidity,
+    distance,
+    soil_moisture,
+    mq2,
+    timestamp=None
+):
+
+    client = InfluxDBClient(
+        url=INFLUXDB_URL,
+        token=INFLUXDB_TOKEN,
+        org=INFLUXDB_ORG
     )
 
+    write_api = client.write_api(
+        write_options=SYNCHRONOUS
+    )
+
+    point = (
+        Point("sensor_data")
+        .field("temperature", float(temperature))
+        .field("humidity", float(humidity))
+        .field("distance", float(distance))
+        .field("soil_moisture", int(soil_moisture))
+        .field("mq2", int(mq2))
+    )
+
+    if timestamp is not None:
+        point = point.time(timestamp)
+
     write_api.write(
-        bucket=INFLUX_BUCKET,
-        org=INFLUX_ORG,
+        bucket=INFLUXDB_BUCKET,
+        org=INFLUXDB_ORG,
         record=point
     )
 
-    return True
+    client.close()
+
+
+if __name__ == "__main__":
+
+    print("=== INFLUXDB WRITE TEST ===")
+
+    write_sensor_data(
+        temperature=25.0,
+        humidity=76.9,
+        distance=259.9,
+        soil_moisture=1024,
+        mq2=0
+    )
+
+    print("InfluxDB write: PASS")

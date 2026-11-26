@@ -1,0 +1,181 @@
+openapi: 3.0.3
+info:
+  title: IoT RAID 10 API
+  version: 1.0.0
+  description: Documentation version for restored prototype; numeric request schema
+    is recommended, not enforced by server.
+servers:
+- url: http://localhost:5000
+- url: http://10.116.132.227:5000
+  description: Historical LAN example; replace IP
+paths:
+  /:
+    get:
+      responses:
+        '200':
+          description: Server response
+          content:
+            text/html:
+              schema: &id001
+                type: string
+              example: IoT Storage Server Running
+  /raid-status:
+    get:
+      responses:
+        '200':
+          description: Directory-based status, including failed arrays
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RaidStatus'
+              example:
+                drive_status:
+                  D: ONLINE
+                  E: ONLINE
+                  F: ONLINE
+                  G: ONLINE
+                failed_drives: []
+                status: HEALTHY
+  /sensor-data:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SensorRequest'
+            example:
+              temperature: 23.8
+              humidity: 65.9
+              distance: 254.81
+              soil_moisture: 1021
+              mq2: 1
+      responses:
+        '200':
+          description: RAID append and Influx write succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SensorSuccess'
+              example:
+                status: success
+                message: Sensor data stored in RAID 10 and InfluxDB
+                timestamp: '2026-11-26T22:30:00+05:30'
+                raid_file: sensor_record_001547.json
+                mirror_pair:
+                - D
+                - E
+        '400':
+          description: Missing fields, empty or malformed JSON; framework errors may
+            be HTML
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: error
+                message: 'Missing field: humidity'
+        '415':
+          description: Unsupported media type; framework response
+        '500':
+          description: RAID or InfluxDB failure; RAID may already contain record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: error
+                message: InfluxDB write failed
+                error: Example exception
+components:
+  schemas:
+    SensorRequest:
+      type: object
+      properties:
+        temperature:
+          type: number
+        humidity:
+          type: number
+        distance:
+          type: number
+        soil_moisture:
+          type: integer
+        mq2:
+          type: integer
+      required:
+      - temperature
+      - humidity
+      - distance
+      - soil_moisture
+      - mq2
+    SensorSuccess:
+      type: object
+      properties:
+        status: *id001
+        message: *id001
+        timestamp:
+          type: string
+          format: date-time
+        raid_file: *id001
+        mirror_pair:
+          type: array
+          items: *id001
+      required:
+      - status
+      - message
+      - timestamp
+      - raid_file
+      - mirror_pair
+    RaidStatus:
+      type: object
+      properties:
+        drive_status:
+          type: object
+          properties:
+            D:
+              type: string
+              enum:
+              - ONLINE
+              - OFFLINE
+            E:
+              type: string
+              enum:
+              - ONLINE
+              - OFFLINE
+            F:
+              type: string
+              enum:
+              - ONLINE
+              - OFFLINE
+            G:
+              type: string
+              enum:
+              - ONLINE
+              - OFFLINE
+          required:
+          - D
+          - E
+          - F
+          - G
+        failed_drives:
+          type: array
+          items: *id001
+        status:
+          type: string
+          enum:
+          - HEALTHY
+          - DEGRADED
+          - FAILED
+      required:
+      - drive_status
+      - failed_drives
+      - status
+    Error:
+      type: object
+      properties:
+        status: *id001
+        message: *id001
+        error: *id001
+      required:
+      - status
+      - message

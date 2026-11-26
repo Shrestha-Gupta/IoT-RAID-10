@@ -1,22 +1,27 @@
-from raid.config import DRIVES
-from raid.rebuild import rebuild_file
+from raid.rebuild import RAIDRebuilder
 
 
 def main():
     print("=== RAID REBUILD TEST ===")
 
-    source = DRIVES["E"] / "stripe_0.bin"
-    target = DRIVES["D"] / "stripe_0.bin"
+    rebuilder = RAIDRebuilder()
 
-    print(f"Source : {source}")
-    print(f"Target : {target}")
+    filename = "degraded_sensor_data.chunk0"
 
-    success = rebuild_file(source, target)
+    result = rebuilder.rebuild_file(
+        "D",
+        filename
+    )
 
-    if success:
-        print("Rebuild successful.")
+    print("Failed Drive:", "D")
+    print("Source Drive:", "E")
+    print("File:", filename)
+    print("Rebuild Result:", result)
+
+    if result:
+        print("Rebuild: PASS")
     else:
-        print("Rebuild failed.")
+        print("Rebuild: FAIL")
 
 
 if __name__ == "__main__":
